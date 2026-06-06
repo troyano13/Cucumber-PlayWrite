@@ -1,7 +1,7 @@
-# Arquitetura ScreenPlay para automatizacion de ETC Parking WebUI  
+# Arquitetura ScreenPlay para automatizacion WebUI y APi
 
 ## Descripción
-Este proyecto contiene pruebas automatizadas utilizando Cucumber.js y Playwright/JS bajo una arquitectura modular para validar la funcionalidad de la aplicación web.
+Este proyecto contiene pruebas automatizadas utilizando Cucumber.js y Playwright/JS bajo una arquitectura modular para validar la funcionalidad de la aplicación web y api.
 
 ## Incluye:
 
@@ -108,7 +108,7 @@ npx cucumber-js \
   --format allure-cucumberjs/reporter \
   --format summary \
   --format-options '{"resultDir": "allure-results"}' \
-  --tags "@CP01 or @CP0X or @CPZ" \
+  --tags "@negative or @regression or @CP01 or @smoke" \
   --parallel 1 \
   src/features/
 
@@ -166,6 +166,7 @@ echo $JAVA_HOME
 USER_EMAIL_ADMIN=your_user
 USER_PASSWORD=your_password
 SECURIDAD_URL=https://url.example.com
+GOREST_TOKEN=##$$%%%%%%
 ##############################################
 # POSTGREST 
 ##############################################
@@ -176,11 +177,5 @@ DB_PASSWORD_POSTGRES=your_password
 DB_PORT_POSTGRES=your_port
 SCHEMA=your_schema_bbdd
 ##############################################
-# SQLLITE MINILIST
-##############################################
-SSH_HOST_SQLITE=your_host
-SSH_USER_SQLITE=your_user
-PASSWORD_SSH_SQLITE=your_password
-API_URL_CHECK_PAN=https://api.example.com
-##############################################
+
 ```
