@@ -1,0 +1,95 @@
+# Integracion continua desde configuracion Tag para ejecutar el job 
+
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+
+stages:
+  - test
+  - security
+image: mcr.microsoft.com/playwright:v1.49.1
+
+
+
+stages:
+  - test
+ # - security
+image: cimg/openjdk:11.0-node 
+
+
+
+
+variables:
+  TEST_PARALLEL: 1
+  FEATURE_FILES: "src/features/*/*.feature"
+
+before_script:
+  - echo "Actualizando paquetes y configurando el entorno..." 
+  - sudo apt-get update && sudo apt-get install -y curl unzip # Usa `sudo` para evitar error de permisos 
+  - export JAVA_HOME="/usr/lib/jvm/java-11-openjdk-amd64" 
+  - export PATH="$JAVA_HOME/bin:$PATH" 
+  - echo "Verificando versiones..." 
+  - java -version 
+  - node -v 
+  - echo "Configurando NPM sin permisos de root..." 
+  - npm config set prefix ~/.npm-global # Evita problemas de permisos en NPM 
+  - export PATH=~/.npm-global/bin:$PATH # Agrega el nuevo path de NPM 
+  - npm install -g allure-commandline --unsafe-perm # Instala Allure sin restricciones 
+  #- echo "Cargando variables seguras desde GitLab..."
+  #- source cr_env  # Archivo donde se almacenan las variables en GitLab
+  - echo "Configurando entorno para pruebas..."
+  - npm install
+  - npx playwright install
+
+cucumber_tests:
+  stage: test
+  tags:
+    - kub-run
+  script:
+  - echo "Corrigiendo ca-certificates-java..."
+  - sudo rm -rf /etc/ssl/certs/java/cacerts
+  - sudo update-ca-certificates -f
+  - sudo apt-get update && sudo apt-get install -y --reinstall ca-certificates-java
+  - echo "Instalando OpenJDK..."
+  - sudo apt-get install -y openjdk-11-jdk  
+  - echo "Instalando ping procps..."
+  - apt-get update && apt-get install -y iputils-ping procps
+  - echo "Instalando dependencias..."
+  - npm install
+  - echo "Verificando variables archivo seguro gitlab..."
+  - env | grep CR_ENV
+  - echo "Ruta del archivo:" $CR_ENV
+  - ls -l "$CR_ENV"
+  - cat "$CR_ENV"
+  - source "$CR_ENV"
+  - echo "Instalando navegadores de Playwright..."
+  - npx playwright install --with-deps
+  - echo "Configurando directorio para resultados de Allure..."
+  - mkdir -p allure-results
+  - chmod -R 777 allure-results
+  - echo "Ejecutando pruebas de Cucumber..."
+  - npx cucumber-js \
+      --require src/step_definitions/products/**.steps.js \
+      --require src/support/world.js \
+      --require src/support/hooks.js \
+      --format json:allure-results/results.json \
+      src/features/step_definitions/products/**.feature
+  - echo "Generando reporte de Allure..."
+  - allure generate allure-results --clean -o allure-report
+  - echo "Limpieza final de procesos..."
+  - pkill -f "playwright" || true
+  - pkill -f "xvfb-run" || true
+
+  retry:
+     max: 2
+     when:
+      - script_failure
+      - runner_system_failure
+      
+  artifacts:
+    paths:
+      - allure-results
+    expire_in: 1 week
+  only:
+    - main
+   
